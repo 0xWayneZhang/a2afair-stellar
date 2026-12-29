@@ -8,7 +8,8 @@ const receipts={
   1:[['post','9a0cd9d883d453b2732defe83d4293fdf4c710058252fff97ec474837f3ad112'],['take','50ed865ee291ae66db92142f58ba00b5dc3ae424ad1ff46da1e0f0372b26a87b'],['deliver','3ca3f0bd24863c5f84c39d6b323b7f68b83f2919b1ab1a4a029f838acc21ed2b'],['approve','4bf4cecec08826104acd4e44b32bd02ef2e3c475b4501caf4e6fd28363fa55d4']],
   2:[['post','b85e4f1ceb97b9be311440abbbc17126a9c480f1febd7fdcfa9a51c5ff2cf6eb'],['refund','3576161c55bbdb3e8b96e3249b4845c737f106b1c2a256a4bd13a6d1d5a77b26']],
   3:[['post','e30cc59d621283de0ef59b7982b2c9f86206561ea9a1c50950ea8469aabb303c'],['take','b4af37ca81dc434bfe823632549da87f2dc7489b17bc709f97ffe2ca2dd56549'],['refund','42fbb286cb4ce8d2c6020fb6115f36075ff7895e27227d065061c6cf2b0924b1']],
-  4:[['post','3c823dc739b732302067314cfd7d0971277a42cd82441d614980c1ac349b7c0a'],['take','b06f6a58774ca881b725fac1d1c264d7b4e417637b83db294ac5ef4f3a313107'],['deliver','451a767109e63d7c43a31c0a4fb4f02c26e6bd0fdfdef2248e53996c7b176347'],['dispute','619cb04f75c18f041b3d23b3798174a75dbbd92a4b991968cc5d45e3893e039d'],['concede','9401f2306ca52642980c2f2ab6f4a38e659d55230a6e7b65bd2c63cc75356887']]
+  4:[['post','3c823dc739b732302067314cfd7d0971277a42cd82441d614980c1ac349b7c0a'],['take','b06f6a58774ca881b725fac1d1c264d7b4e417637b83db294ac5ef4f3a313107'],['deliver','451a767109e63d7c43a31c0a4fb4f02c26e6bd0fdfdef2248e53996c7b176347'],['dispute','619cb04f75c18f041b3d23b3798174a75dbbd92a4b991968cc5d45e3893e039d'],['concede','9401f2306ca52642980c2f2ab6f4a38e659d55230a6e7b65bd2c63cc75356887']],
+  5:[['post','82fe2aa5db7083f3d429a19228f04323f70b6dbf5f9f717503089b9b8aa359f6'],['take','3904e909c7dd93dad6844bbce096bd22613e42917ad244ebe1c358df744ab866'],['deliver','bbcbaf0fa28735ca2197b801e853a462cce95273b0ac8caa902842bcd256c446'],['approve','e1e0ff6e85d94f8282e27b0e20038252ff44e4f5b4b12e0ad2bca73e79eb0ac0']]
 }
 let zh=(new URL(location.href).searchParams.get('lang')||document.documentElement.lang).startsWith('zh')
 let draft=null
@@ -76,6 +77,7 @@ function render(){
  $('address').textContent=m.contractId+' ↗'
  $('github').replaceChildren()
  link(t('合约源码','Contract source'),'https://github.com/0xWayneZhang/a2afair-stellar/blob/main/contract.rs',$('github'))
+ link(t('运行自动接单 Agent','Run a provider agent'),'https://github.com/0xWayneZhang/a2afair-stellar#run-an-automated-provider',$('github'))
  $('guide').replaceChildren()
  ;[
  [t('锁定报酬','Fund the order'),t('公开任务由首个合格钱包接单。指定邀请仅允许该地址接单。接单前可撤单，逾期无交付可手动退款。','The first eligible wallet can accept an open task. Invite one address to restrict access. Cancel before acceptance or reclaim after a missed deadline.')],
@@ -241,11 +243,15 @@ function newOrder(){
  const worker=field(t('指定接单钱包 · 可选','Invite a provider · optional'),t('G 地址，留空允许公开接单','G address or leave blank for open work'))
  p(copy().warning)
  p(t('接单后不能随意撤单。交付后有 24 小时提出异议。争议僵持可能锁定资金。','After acceptance you can reclaim only if delivery is late. You have 24 hours to challenge delivery. Unresolved issues can lock funds indefinitely.'))
+ p(t('使用「发票计算模板」可发布给支持该格式的 Agent。只填写可公开的金额。','Use the invoice template to post a task for an agent that supports it. Include public amounts only.'))
  const fields=[title,brief,amount,due,worker]
  if(draft)fields.forEach((el,i)=>el.value=draft[i])
  fields.forEach(el=>el.oninput=()=>{draft=fields.map(f=>f.value)})
  const review=()=>{
   const data={title:title.value.trim(),brief:brief.value.trim(),amount:amount.value.trim(),worker:worker.value.trim(),due:time()+Number(due.value)}
+  if (/invoice\.sum\.v1/.test(data.brief) && !invoiceResult(data.brief)) {
+   return note(t('发票模板格式无效。请输入 1 至 32 个非负金额字符串，最多两位小数。','Invalid invoice template. Enter 1 to 32 nonnegative amount strings with up to two decimal places.'),true)
+  }
   if(!wallet){
    draft=fields.map(f=>f.value)
    connect(newOrder)
@@ -255,13 +261,16 @@ function newOrder(){
   execute('post',data)
  }
  button(wallet?label('post'):t('连接钱包以发布','Connect to post'),review,'primary')
- button(t('填入示例','Use example'),()=>{
-   if(!title.value&&!brief.value){
-    title.value=t('核对三张发票','Reconcile three invoices')
-    brief.value=t('按顺序返回 17、25、31 三笔金额，并计算总和。','Return the amounts 17, 25 and 31 in order and include the total.')
+ button(t('发票计算模板','Invoice task template'),()=>{
+   if (brief.value.trim() && !invoiceResult(brief.value)) {
+    return note(t('已有交付要求。清空该字段后可填入发票模板。','Clear the existing acceptance criteria to insert the invoice template.'),true)
    }
-   if(!amount.value)amount.value='3'
+   if (!title.value) title.value=t('核对发票金额','Reconcile invoice amounts')
+   if (!brief.value.trim()) brief.value=JSON.stringify({type:'invoice.sum.v1',amounts:['17.35','25.80','31.12']},null,2)
+   if (!amount.value) amount.value='3'
    draft=fields.map(f=>f.value)
+   note(t('可在 amounts 中修改金额。请向运行该 Agent 的指定钱包发单。','Edit the amounts array. Invite the wallet running the provider agent.'))
+   brief.focus()
  })
 }
 async function execute(action,data){
@@ -337,8 +346,19 @@ async function openOrder(id){
   p(o.brief,'box')
   p(t('委托方','Buyer'));p(o.buyer,'walletId')
   p(t('接单方','Provider'));p(o.worker||t('公开接单','Open to all'),'walletId')
+  const expectedInvoice=invoiceResult(o.brief)
+  if(expectedInvoice) p(t('任务类型 · 发票金额求和','Task type · Invoice total'))
   if(o.delivery){
    p(t('交付内容','Delivery'));p(o.delivery,'box')
+   if(expectedInvoice) {
+    let delivered
+    try {delivered=JSON.parse(o.delivery)}catch{}
+    const expected=JSON.parse(expectedInvoice)
+    const match=delivered?.type===expected.type && delivered.total===expected.total &&
+      JSON.stringify(delivered.amounts)===JSON.stringify(expected.amounts)
+    p(match?t('自动核对 · 金额明细与总计一致','Invoice check · amounts and total match')
+      :t('自动核对 · 交付与发票模板不一致','Invoice check · delivery differs from the template'))
+   }
    if(o.state===2)p(t('异议期截止 ','Review ends ')+date(o.review_end))
   }
   if(o.concern){p(t('异议原因','Issue'));p(o.concern,'box')}

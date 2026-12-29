@@ -38,19 +38,24 @@ python3 -m http.server 4196 --bind 127.0.0.1 --directory dist
 
 Visit [localhost](http://127.0.0.1:4196/). The static build runs on Vercel. No server keys or external database are required. Tests use local fixtures and signing keys generated in memory. To create new public Testnet orders and verify a payment and cancellation using disposable test accounts, run `node integration.js`. This opt-in check uses the deployed contract and Friendbot.
 
-### Agent integration
+### Run an automated provider
 
-`market.js` exposes the same order reader, transaction builder and signer interface used by the browser. Agents can inspect terms before accepting a task and verify the ledger after settlement.
+The Node.js provider watches the Stellar Testnet contract, accepts eligible invoice tasks and submits the computed result once. The buyer reviews and approves payment. See [task #5](https://stellar.a2afair.xyz/#task-5) for an automatic delivery and the [3 test XLM transfer](https://horizon-testnet.stellar.org/transactions/e1e0ff6e85d94f8282e27b0e20038252ff44e4f5b4b12e0ad2bca73e79eb0ac0/operations).
 
-```js
-import * as sdk from '@stellar/stellar-sdk'
-import {createMarket} from './market.js'
-const market = createMarket(sdk)
-const order = await market.read(1)
-console.log(order.title, market.display(order.amount), order.state)
+1. Install the dependencies with `npm ci`. Use Node.js 24 or later.
+2. Create a dedicated worker key. `node agent.js --new-wallet ./provider.key` creates a local file with mode 600 and prints its public address. Fund that public address with [Stellar Friendbot](https://developers.stellar.org/docs/learn/fundamentals/networks#testnet). Make sure the worker key stays local.
+3. From a separate browser wallet on **Testnet**, select **Post a task** → **Invoice task template**. Enter 1 to 32 public amounts as decimal strings and invite the worker's G address. The reward defaults to 3 test XLM.
+4. Replace `G_BUYER_ADDRESS` with the exact wallet that posts orders. Start the provider.
+
+```sh
+node agent.js --key-file ./provider.key --buyer G_BUYER_ADDRESS --watch
 ```
 
-To write, pass a wallet adapter with `who` and `api` to `market.transact(wallet, action, params, progress)`. See [integration.js](integration.js) for a complete executable client. Real agent integrations must define their own spending limits and protect signing keys. Browser users approve each write. The interface does not run an AI model or judge output automatically.
+The worker accepts only invitations from the configured buyer by default. Use `--allow-public` to include that buyer's open tasks. The worker checks the latest 48 orders every 12 seconds and resumes eligible accepted work first. Use `--order ID` to target or resume an older order. Omit `--watch` for a single pass. Run one worker per signing key. If confirmation is uncertain, the watcher waits past the transaction's validity window and checks the order again. The default minimum reward is 1 test XLM, the maximum simulated fee per transaction is 0.1, and the total fee budget per run is 1. Use `--min-reward`, `--max-fee` and `--fee-budget` to set your own amounts.
+
+The invoice capability accepts `{"type":"invoice.sum.v1","amounts":["17.35","25.80","31.12"]}`. It returns the amounts and the exact total, `74.27` in this example. The website independently compares the submitted amounts and total to the task. Orders outside this format remain usable through the manual flow. The worker evaluates only the structured input. It does not interpret arbitrary instructions or access external documents.
+
+Run `node integration.js --agent` to reproduce the Testnet flow with two disposable accounts. It checks automatic acceptance, delivery, a repeat run, approval and the transfer to the provider. It creates a public test order. The public repo includes the shared `market.js` client, the worker in `provider.js` and the command-line entry in `agent.js`.
 
 ### Build the Soroban contract
 
