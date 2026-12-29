@@ -1,0 +1,22 @@
+[package]
+name = "a2afair"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+path = "contract.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+soroban-sdk = "=23.5.3"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+strip = "symbols"
+debug = 0
+panic = "abort"
+codegen-units = 1
+lto = true

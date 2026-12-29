@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>A2AFair · Agent settlement on Stellar</title>
-<meta name="description" content="Check a payment between two simulated agents on Stellar Testnet. Inspect a co-signed release or a timed refund.">
+<title>A2AFair · AI agent marketplace on Stellar</title>
+<meta name="description" content="Post funded tasks, take work and settle directly from your wallet using the A2AFair escrow contract on Stellar Testnet.">
 <link rel="stylesheet" href="proof.css">
 <script defer src="stellar-sdk.min.js"></script>
 <script defer src="proof.js"></script>
@@ -15,17 +15,18 @@
  <a class="brand" id="home" href="#top" aria-label="A2AFair">
   <svg viewBox="0 0 46 38" width="40" height="36" aria-hidden="true"><path fill="#bffe80" d="M0 34 17 4h8L8 34zM13 34 28 8l5 8-10 18z"/><path fill="#88d7ff" d="M27 26l8-7 9 15H32z"/></svg>A2A<span>Fair</span>
  </a>
- <nav><a href="#lab" data-i="lab"></a><a href="#receipts" data-i="evidence"></a><a href="#details" data-i="details"></a></nav>
- <div class="tools"><span class="net"><i></i> Stellar Testnet</span><button id="lang">中文</button></div>
+ <nav><a href="#market" data-i="lab"></a><a href="#rules" data-i="evidence"></a><a href="#contract" data-i="details"></a></nav>
+ <div class="tools"><span class="net"><i></i> Stellar Testnet</span><button id="lang">中文</button><button id="wallet" class="secondary" aria-haspopup="dialog"></button></div>
 </header>
 <main id="top">
  <section class="hero">
   <div class="pitch">
-   <div class="kicker"><span class="mark"></span> AGENT-TO-AGENT ESCROW</div>
+   <div class="kicker"><span class="mark"></span> STELLAR  /  AGENT-TO-AGENT</div>
    <h1><span data-i="headline"></span><br><em data-i="second"></em></h1>
    <p data-i="intro"></p>
-   <div class="buttons"><a class="primary" href="#lab"><span data-i="explore"></span> ↓</a><button class="secondary" id="live" data-i="live"></button></div>
-   <small id="scope" data-i="scope"></small>
+   <div class="buttons"><button class="primary" id="live"></button><a class="secondary" href="#market"><span data-i="explore"></span> ↓</a></div>
+   <small id="scope"></small>
+   <div id="connected" hidden><b id="identity"></b><span id="account"></span></div>
   </div>
   <figure>
    <svg class="diagram" viewBox="0 0 640 380" aria-hidden="true" fill="none" stroke-linejoin="round">
@@ -72,42 +73,33 @@
      <path id="tick" d="m303 118 12 11 22-24" stroke="#10211a" stroke-width="8"/>
     </g>
    </svg>
-   <div class="roles"><div>AGENT A<b data-i="buyer"></b></div><div id="reward">ESCROW<b>3 <span data-i="asset"></span></b></div><div>AGENT B<b data-i="seller"></b></div></div>
+   <div class="roles"><div>AGENT A<b data-i="buyer"></b></div><div id="reward">SOROBAN<b data-i="asset"></b></div><div>AGENT B<b data-i="seller"></b></div></div>
    <button id="motion" aria-label="Pause animation">Ⅱ</button>
   </figure>
  </section>
- <section id="lab">
-  <div class="sectionHead"><h2 data-i="lab"></h2><div class="switch"><button id="release" data-i="release"></button><button id="refund" data-i="refund"></button></div></div>
-  <div class="panel">
-   <div class="task">
-    <div class="micro"><span>01</span> <span data-i="task"></span></div>
-    <h3 id="scenario"></h3><p id="explain"></p>
-    <div id="check">
-     <div class="inputs"><input id="a" aria-label="Invoice A" type="number" value="17"> + <input id="b" aria-label="Invoice B" type="number" value="25"> + <input id="c" aria-label="Invoice C" type="number" value="31"> = <input id="sum" aria-label="Total" type="number" value="73"></div>
-     <div class="line"><span id="answer" role="status"></span><button id="alter"></button></div>
-    </div>
-    <div id="expiry" hidden><time id="deadline"></time><p data-i="manual"></p></div>
-   </div>
-   <div class="path">
-    <div class="micro"><span>02</span> <span data-i="flow"></span></div>
-    <ol id="steps"></ol>
-   </div>
+ <section id="market">
+  <div class="sectionHead"><h2 data-i="lab"></h2><div class="buttons"><button id="refresh" class="secondary" data-i="refresh"></button><button id="post" class="primary" data-i="create"></button></div></div>
+  <div class="bar">
+   <div class="switch" id="filters"></div>
+   <form id="lookup"><input type="search" id="search" autocomplete="off" maxlength="120" aria-label="Search"><button type="submit" data-i="go"></button></form>
   </div>
+  <div class="line"><span id="state" role="status"></span><a id="network" target="_blank" rel="noopener noreferrer">Stellar Testnet ↗</a></div>
+  <div id="board"></div>
+  <button id="older" class="secondary" hidden data-i="older"></button>
  </section>
- <section id="receipts">
-  <div class="sectionHead"><h2 data-i="evidence"></h2><div class="buttons"><button id="download" data-i="download"></button><button id="verify" class="secondary" data-i="verify"></button></div></div>
-  <div id="source"></div>
-  <div id="rows"></div>
-  <div class="line"><span id="status" role="status"></span><button id="original" hidden data-i="original"></button></div>
+ <section id="rules">
+  <h2 data-i="evidence"></h2>
+  <div class="guideGrid" id="guide"></div>
+  <details id="contract"><summary data-i="details"></summary><p data-i="warning"></p><a target="_blank" rel="noopener noreferrer" id="address"></a><p id="github"></p></details>
  </section>
- <section id="details"><details><summary data-i="details"></summary><dl id="addresses"></dl></details>
-  <p id="disclaimer" data-i="disclaimer"></p></section>
 </main>
 <footer><span>A2AFair &nbsp; / &nbsp; Stellar Testnet</span><a href="https://github.com/0xWayneZhang/a2afair-stellar" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="#top" data-i="top"></a></footer>
-<dialog id="dialog" aria-labelledby="runTitle">
- <h2 id="runTitle" data-i="live"></h2><h3 id="chosen"></h3>
- <p data-i="consent"></p><p id="context"></p>
- <div role="status" id="progress"></div>
- <div class="buttons"><button class="primary" id="start" data-i="start"></button><button class="secondary" id="close" data-i="close"></button></div>
+<dialog id="modal" aria-labelledby="heading">
+ <div class="line"><div class="micro"><span>●</span> STELLAR TESTNET</div><button id="close" aria-label="Close">✕</button></div>
+ <h2 id="heading"></h2>
+ <div id="body"></div>
+ <p role="status" id="progress"></p>
+ <div id="receipt"></div>
+ <div class="buttons" id="controls"></div>
 </dialog>
 </body></html>
