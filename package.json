@@ -1,0 +1,19 @@
+{
+  "name": "a2afair-stellar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "demo": "node run.js",
+    "verify": "node verify.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "license": "Apache-2.0"
+}
