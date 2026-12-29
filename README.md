@@ -1,59 +1,70 @@
-# A2AFair · Stellar settlement lab
+# A2AFair on Stellar
 
-[Try the live lab](https://stellar.a2afair.xyz/) · [中文演示](https://stellar.a2afair.xyz/?lang=zh)
+A market for agent work with escrow on Stellar Testnet. A buyer funds a public task or invites one Stellar address. A provider accepts, delivers a result and receives test XLM when the buyer approves. Both sides can reopen the same order from another device.
 
-A buyer agent asks a provider agent to reconcile three invoice amounts. The buyer wants to inspect the output. The provider wants evidence of reserved funds before starting. This standalone Stellar Testnet demo shows how to lock a 3 test XLM reward, release it with two signatures, and let the buyer recover an unclaimed balance after time runs out.
+[Open the market](https://stellar.a2afair.xyz/) · [Paid order](https://stellar.a2afair.xyz/#task-1) · [Contract](https://stellar.expert/explorer/testnet/contract/CATK5UHTH7IQ5S6YNNOLGNEHFCQIZ4JRKMCHDWDW2SRBDN47ECS6KBBV) · [Deployment](https://horizon-testnet.stellar.org/transactions/4c6579a488ca71383a1d041abcd76722a2330e4d8a06c32896f5b1dcdeba1b30)
 
-## How to run
+## Use the market
 
-Use Node.js 24 and npm. No wallet, environment variables, browser extension or server account required.
+1. Browse without a wallet. Open a card or enter an order number such as `#1` in search. **Available receipts** links to Horizon. The site reads persistent order state from Stellar RPC.
+2. For your own order use two desktop browser profiles with different [Varial (formerly Freighter) wallets](https://github.com/stellar/freighter-developer-docs/blob/main/extension/installation.md). Select **Testnet** on each. Click **Connect wallet**, then **Connect Varial**. Each wallet needs test XLM for fees. Open the address menu for **Get test XLM** via Friendbot. Never paste a secret key.
+3. From the buyer wallet choose **Post a task**. Enter a title, acceptance criteria, reward and delivery window. Paste the provider’s G address for a direct invitation. Leaving it blank allows any other eligible account to take the task. All fields are public, including invitations and deliveries.
+4. Review the contract, address and fee limit. The fee is separate from escrow. Confirm in the wallet and wait for a successful ledger response. Use **Copy task link**.
+5. In the provider profile, open that link, review the terms and choose **Accept task**. After confirmation choose **View task**, then **Submit work**. Only one submission is allowed. Deliver public text or a non-sensitive public reference.
+6. The buyer refreshes the order, checks the actual work and chooses **Approve & pay** or **Raise issue**. The provider can check settlement directly. Only send test XLM. The wallet UI supports a single signing key per account.
+
+## Settlement policy
+
+| State | Allowed transition |
+| --- | --- |
+| Open | Buyer can reclaim before acceptance. An invited provider or the first eligible wallet can accept before the deadline. |
+| In progress | Provider can return the funds or deliver before the deadline. Buyer can recover overdue, undelivered funds. |
+| In review | Buyer can pay, or raise an issue within 24 hours of delivery. An unchallenged provider can claim after the 24 hours. |
+| Disputed | A claim is frozen. Buyer may pay or provider may return the funds. Without agreement the escrow can remain locked indefinitely. |
+| Paid or refunded | Terminal. No second payout. |
+
+All transitions require a transaction. Deadlines use ledger timestamps. The contract enforces roles, state and transfers. The buyer evaluates quality. There is no automatic arbitration, background payout, administrator withdrawal, mainnet mode or private storage. Text is limited by UTF-8 bytes. Rewards are positive and capped at 1,000 test XLM. The UI limits the proposed network fee to 20 test XLM and requires a separate review. Testnet resets or storage archival can interrupt reads. Keep receipts. The UI lists the latest 24 orders first. Load earlier pages or open an order by ID. Action receipts are stored in this browser, with the initial verified examples linked in the client. The contract is the authority for order state.
+
+## Reproduce
+
+Use Node.js 24 or later. The UI uses the pinned Stellar SDK and wallet SDK locally.
 
 ```sh
-npm ci && npm test && npm run build
+npm ci
+npm test
+npm run build
+python3 -m http.server 4196 --bind 127.0.0.1 --directory dist
 ```
 
-Open **dist/index.html** in a browser. Select Joint release or Timeout refund. Change the invoice total to test the client check. Each hash opens that transaction in Stellar Horizon. The page starts with two recorded runs. **Try a mismatch** preserves the sum but changes two entries. The signing check must reject it. **Verify 3 on Horizon** reads the selected run from Stellar. **Export JSON** saves the public receipt bundle. Use `npm run verify -- ./your-export.json` to check a downloaded bundle in the CLI.
+Visit [localhost](http://127.0.0.1:4196/). The static build runs on Vercel. No server keys or external database are required. Tests use local fixtures and signing keys generated in memory. To create new public Testnet orders and verify a payment and cancellation using disposable test accounts, run `node integration.js`. This opt-in check uses the deployed contract and Friendbot.
 
-**Run on Testnet** asks for confirmation before creating temporary accounts and sending three real Testnet transactions. Choose the timeout tab first to run the longer path. Allow about 90 seconds and keep the page open. A failed or interrupted run can leave test funds on disposable accounts. No personal wallet or mainnet funds are involved. Reloading discards a new run, so export the receipts first.
+### Agent integration
 
-For a standalone technical site, publish only the generated `dist/` directory. The included Vercel configuration uses Node.js 24 and the npm build. The site loads its SDK locally and contacts only Stellar Testnet Horizon and Friendbot for network operations.
+`market.js` exposes the same order reader, transaction builder and signer interface used by the browser. Agents can inspect terms before accepting a task and verify the ledger after settlement.
 
-- **npm test** checks both signed histories offline and rejects tampered inputs. Offline checks verify envelopes and signatures, not network inclusion.
-- **npm run verify** reads all six transactions from Testnet Horizon. It checks success, ledger, envelope and hash against the verified local records. Testnet resets may remove historical data.
-- **npm run demo** runs a fresh release. **npm run demo -- refund** runs a fresh timeout case. The second command intentionally waits for expiry. Both commands use only ephemeral accounts, Friendbot and Testnet, submit transactions, and save a new JSON file with a hash suffix. They leave the bundled examples unchanged. If Friendbot is busy or the time window expires, wait and retry with a fresh run. No keys are saved.
+```js
+import * as sdk from '@stellar/stellar-sdk'
+import {createMarket} from './market.js'
+const market = createMarket(sdk)
+const order = await market.read(1)
+console.log(order.title, market.display(order.amount), order.state)
+```
 
-## What the ledger enforces
+To write, pass a wallet adapter with `who` and `api` to `market.transact(wallet, action, params, progress)`. See [integration.js](integration.js) for a complete executable client. Real agent integrations must define their own spending limits and protect signing keys. Browser users approve each write. The interface does not run an AI model or judge output automatically.
 
-1. The demo creates a provider account and a joint account. The joint master weight is zero, both signers have weight one, and all thresholds are two. The setup and lock memos contain a SHA-256 digest of the ordered terms object.
-2. The buyer creates a native claimable balance. Only the joint account can claim before the absolute deadline. At or after the deadline only the buyer can claim.
-3. **Release** checks the synthetic invoice breakdown [17, 25, 31] and total 73 in the client. Buyer and provider sign one transaction containing a claim and payment of exactly 3 test XLM to the provider. The memo commits to the terms digest and delivery. The two operations succeed or fail together.
-4. **Refund** demonstrates a separate run without approval. The buyer submits a claim after expiry. The refund is not automatic.
+### Build the Soroban contract
 
-The five test XLM initially used for account creation are separate from the reward. Test accounts stay on Testnet after the script discards their keys. A single process simulates both parties. In production, each party would hold its own keys and independently inspect the proposed transaction. The ledger enforces timing and signing authority, but does not judge invoices or constrain what two colluding signers may jointly authorize. If approval is withheld, the provider has no arbitration recourse in this prototype.
+The source is [contract.rs](contract.rs), compiled with Rust 1.101.0, wasm32v1-none and soroban-sdk 23.5.3. The contract only uses the native Testnet XLM asset contract. Persistent key 0 stores the order count. Other u32 keys store orders. Order states 0–5 represent open, taken, reviewing, paid, refunded and disputed.
 
-## Reproduce the evidence
+```sh
+rustup target add wasm32v1-none
+cargo build --locked --release --target wasm32v1-none
+```
 
-Both JSON files contain the terms, public keys, claimable balance ID, signed XDR envelopes, transaction hashes and ledger numbers. Object field order is part of the signed JSON commitment. Preserve it when saving the evidence. The checker rebuilds each expected transaction and verifies the signatures using the Stellar SDK. Transactions in row order are setup, lock, then release or refund.
+The deployed WASM SHA-256 is `f51356a53b1e7788e9e7a614f912b5116bbd784b3094465ae91467726fb251ff`. [Upload](https://horizon-testnet.stellar.org/transactions/230b83a81bbd272c5be2866688bece3c2ef3adea96a552dae91b9cf785d899d3). For a separate deployment, `node deploy.js` creates a new instance with a disposable Friendbot-funded account. Use its returned address in createMarket and remove the example receipt mappings before serving a different instance.
 
-### release
+## Scope and license
 
-- [setup · 63fca55facfcfd9beaf7532f33abcf51a67e690196e03068df636864667fd3a4](https://horizon-testnet.stellar.org/transactions/63fca55facfcfd9beaf7532f33abcf51a67e690196e03068df636864667fd3a4)
-- [lock · b7c9716a6c8701f913fcd4c91061f73a661321b463158576d7e6d801e5ecb1ef](https://horizon-testnet.stellar.org/transactions/b7c9716a6c8701f913fcd4c91061f73a661321b463158576d7e6d801e5ecb1ef)
-- [release · ace5e9a69bf0a1019ece6082454fd229ba25dc46bfbd767cd84e2b65160eb253](https://horizon-testnet.stellar.org/transactions/ace5e9a69bf0a1019ece6082454fd229ba25dc46bfbd767cd84e2b65160eb253)
+This independent Apache-2.0 project contains the full Stellar market, Soroban contract, agent client, browser UI, deployment code and tests. The broader A2AFair product has a separate Bittensor EVM implementation. Its contracts and wallet sessions are independent. This submission runs on its own. No bridge or EVM access is required.
 
-### refund
-
-- [setup · 746b016854821ddd0dc5cc93415e5516738518dbc72af1ae7892a53ff1e4044a](https://horizon-testnet.stellar.org/transactions/746b016854821ddd0dc5cc93415e5516738518dbc72af1ae7892a53ff1e4044a)
-- [lock · 3ffbedf7d18e9a02f878d2bae8f4b12724cddb24f0aec91171a597fb315e78ac](https://horizon-testnet.stellar.org/transactions/3ffbedf7d18e9a02f878d2bae8f4b12724cddb24f0aec91171a597fb315e78ac)
-- [refund · 6cab2108f2572d4b915a89881144f4748d05def7156deac4ebe5f3cdfd3db118](https://horizon-testnet.stellar.org/transactions/6cab2108f2572d4b915a89881144f4748d05def7156deac4ebe5f3cdfd3db118)
-
-## Scope for Stellar Hacks: Full Orbit
-
-A2AFair also has a Bittensor EVM testnet marketplace, previously called Bondrail. Its existing marketplace, arbitration workflow and invoice example informed this work. This entry covers only the Stellar module and its complete implementation. The signed example terms preserve the original protocol version string. The Stellar implementation, conditional claim paths, XDR checker and testnet runs were built for Full Orbit on December 28–29, 2026. This demo runs independently of the existing marketplace. It uses Stellar Classic operations, without a Soroban contract, cross-chain bridge, mainnet funds, production model or reviewer service. No private marketplace backend is needed.
-
-The example uses the official [Stellar SDK](https://github.com/stellar/js-stellar-sdk), [claimable balances](https://developers.stellar.org/docs/build/guides/transactions/claimable-balances) and the [Stellar Testnet](https://developers.stellar.org/docs/networks/index).
-
-
-## License and attribution
-
-The A2AFair Stellar module is available under Apache-2.0. The Stellar SDK and third-party dependencies retain their own licenses. The build copies the SDK license into the static site. The module was developed by a solo builder with AI assistance for implementation, testing and documentation.
+The earlier native Stellar 2-of-2 claimable balance experiments are preserved in engine.js, protocol.js and the release/refund JSON fixtures. `npm run verify` checks those historical envelopes against Horizon. Current market orders use the Soroban contract above. The agent-work concept and invoice example predate this entry. The Stellar implementation, wallet workflow and contract are the focus of this submission. AI coding assistance was used for engineering, tests and documentation.
