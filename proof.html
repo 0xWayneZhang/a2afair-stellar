@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>A2AFair · Agent settlement on Stellar</title>
+<meta name="description" content="Check a payment between two simulated agents on Stellar Testnet. Inspect a co-signed release or a timed refund.">
+<link rel="stylesheet" href="proof.css">
+<script defer src="stellar-sdk.min.js"></script>
+<script defer src="proof.js"></script>
+</head>
+<body>
+<header>
+ <a class="brand" id="home" href="#top" aria-label="A2AFair">
+  <svg viewBox="0 0 46 38" width="40" height="36" aria-hidden="true"><path fill="#bffe80" d="M0 34 17 4h8L8 34zM13 34 28 8l5 8-10 18z"/><path fill="#88d7ff" d="M27 26l8-7 9 15H32z"/></svg>A2A<span>Fair</span>
+ </a>
+ <nav><a href="#lab" data-i="lab"></a><a href="#receipts" data-i="evidence"></a><a href="#details" data-i="details"></a></nav>
+ <div class="tools"><span class="net"><i></i> Stellar Testnet</span><button id="lang">中文</button></div>
+</header>
+<main id="top">
+ <section class="hero">
+  <div class="pitch">
+   <div class="kicker"><span class="mark"></span> AGENT-TO-AGENT ESCROW</div>
+   <h1><span data-i="headline"></span><br><em data-i="second"></em></h1>
+   <p data-i="intro"></p>
+   <div class="buttons"><a class="primary" href="#lab"><span data-i="explore"></span> ↓</a><button class="secondary" id="live" data-i="live"></button></div>
+   <small id="scope" data-i="scope"></small>
+  </div>
+  <figure>
+   <svg class="diagram" viewBox="0 0 640 380" aria-hidden="true" fill="none" stroke-linejoin="round">
+    <defs>
+     <pattern id="grid" width="30" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.1" fill="#8bceb7" opacity=".52"/><circle cx="16" cy="10" r=".85" fill="#9dcbbd" opacity=".32"/></pattern>
+     <radialGradient id="haze"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+     <mask id="fade"><ellipse cx="320" cy="178" rx="315" ry="200" fill="url(#haze)"/></mask>
+     <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#1a3331"/><stop offset=".52" stop-color="#0b171a"/><stop offset="1" stop-color="#25363e"/></linearGradient>
+     <linearGradient id="jade" x2=".8" y2="1"><stop stop-color="#fbfff7"/><stop offset=".5" stop-color="#d2ff97"/><stop offset="1" stop-color="#81edb8"/></linearGradient>
+     <pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 0v6" stroke="#bbffe0" opacity=".5"/></pattern>
+     <g id="deck" stroke="currentColor">
+      <path d="M-112 0v17L0 75l112-58V0" fill="#0d1a21" stroke-opacity=".5"/>
+      <path d="M-112 0v17L0 75l112-58V0L0 58Z" fill="url(#stripe)" stroke-opacity=".4"/>
+      <path d="M-112 0 0-58 112 0 0 58Z" fill="url(#glass)" stroke-width="1.4"/>
+     </g>
+     <g id="agent">
+      <use href="#deck" transform="translate(0 22) scale(.58)" opacity=".65"/>
+      <use href="#deck" transform="scale(.58)"/>
+      <g class="float">
+       <path d="M-35-60 0-79 35-60 0-40Z" stroke="currentColor" fill="url(#glass)"/>
+       <path d="M-35-60 0-40 35-60V-20L0 0-35-20Z" stroke="currentColor" fill="#102122"/>
+       <path d="M0-40V0L35-20V-60Z" fill="currentColor" opacity=".14"/>
+       <path d="M-29-46-5-33V-18L-29-31Z" fill="#07100f"/>
+       <path d="M-22-37v5m10 0v5" stroke="currentColor" stroke-linecap="round" stroke-width="4"/>
+       <path d="M0-60v-17" stroke="currentColor" stroke-width="1.5"/><circle cy="-80" r="4" fill="currentColor"/>
+      </g>
+     </g>
+     <path id="wire" d="M89 197h63l46 28H320"/>
+     <g id="bus" stroke="currentColor" stroke-width="1.3"><use href="#wire" y="-14"/><use href="#wire" y="-7"/><use href="#wire"/><use href="#wire" y="7"/><use href="#wire" y="14"/></g>
+    </defs>
+    <rect width="640" height="380" fill="url(#grid)" mask="url(#fade)"/>
+    <g class="mint"><use href="#bus" opacity=".38"/><use href="#wire" stroke="currentColor" class="pulse"/></g>
+    <g class="ice" transform="translate(640 0) scale(-1 1)"><use href="#bus" opacity=".45"/><use href="#wire" stroke="currentColor" class="pulse"/></g>
+    <g class="glow"><use href="#agent" class="mint" transform="translate(89 192)"/><use href="#agent" class="ice" transform="translate(551 192) scale(-1 1)"/></g>
+    <use href="#deck" class="ice" x="320" y="228" opacity=".6"/>
+    <use href="#deck" class="mint" x="320" y="204" opacity=".68"/>
+    <use href="#deck" class="ice" x="320" y="180"/>
+    <use href="#deck" class="mint glow" x="320" y="156"/>
+    <g stroke="#c6ff8a" opacity=".65"><path d="m231 156 89-46 89 46-89 46Z"/><path d="m250 156 70-36 70 36-70 36Z"/><path d="m268 156 52-27 52 27-52 27Z"/></g>
+    <g class="vault">
+     <path d="M295 92V71a25 25 0 1 1 50 0v21" stroke="url(#jade)" stroke-width="11" stroke-linecap="round"/>
+     <rect x="280" y="87" width="80" height="62" rx="13" fill="url(#jade)"/>
+     <path id="key" d="M316 120a9 9 0 1 1 8 0v12h-8Z" fill="#10211a"/>
+     <path id="tick" d="m303 118 12 11 22-24" stroke="#10211a" stroke-width="8"/>
+    </g>
+   </svg>
+   <div class="roles"><div>AGENT A<b data-i="buyer"></b></div><div id="reward">ESCROW<b>3 <span data-i="asset"></span></b></div><div>AGENT B<b data-i="seller"></b></div></div>
+   <button id="motion" aria-label="Pause animation">Ⅱ</button>
+  </figure>
+ </section>
+ <section id="lab">
+  <div class="sectionHead"><h2 data-i="lab"></h2><div class="switch"><button id="release" data-i="release"></button><button id="refund" data-i="refund"></button></div></div>
+  <div class="panel">
+   <div class="task">
+    <div class="micro"><span>01</span> <span data-i="task"></span></div>
+    <h3 id="scenario"></h3><p id="explain"></p>
+    <div id="check">
+     <div class="inputs"><input id="a" aria-label="Invoice A" type="number" value="17"> + <input id="b" aria-label="Invoice B" type="number" value="25"> + <input id="c" aria-label="Invoice C" type="number" value="31"> = <input id="sum" aria-label="Total" type="number" value="73"></div>
+     <div class="line"><span id="answer" role="status"></span><button id="alter"></button></div>
+    </div>
+    <div id="expiry" hidden><time id="deadline"></time><p data-i="manual"></p></div>
+   </div>
+   <div class="path">
+    <div class="micro"><span>02</span> <span data-i="flow"></span></div>
+    <ol id="steps"></ol>
+   </div>
+  </div>
+ </section>
+ <section id="receipts">
+  <div class="sectionHead"><h2 data-i="evidence"></h2><div class="buttons"><button id="download" data-i="download"></button><button id="verify" class="secondary" data-i="verify"></button></div></div>
+  <div id="source"></div>
+  <div id="rows"></div>
+  <div class="line"><span id="status" role="status"></span><button id="original" hidden data-i="original"></button></div>
+ </section>
+ <section id="details"><details><summary data-i="details"></summary><dl id="addresses"></dl></details>
+  <p id="disclaimer" data-i="disclaimer"></p></section>
+</main>
+<footer><span>A2AFair &nbsp; / &nbsp; Stellar Testnet</span><a href="https://github.com/0xWayneZhang/a2afair-stellar" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="#top" data-i="top"></a></footer>
+<dialog id="dialog" aria-labelledby="runTitle">
+ <h2 id="runTitle" data-i="live"></h2><h3 id="chosen"></h3>
+ <p data-i="consent"></p><p id="context"></p>
+ <div role="status" id="progress"></div>
+ <div class="buttons"><button class="primary" id="start" data-i="start"></button><button class="secondary" id="close" data-i="close"></button></div>
+</dialog>
+</body></html>
