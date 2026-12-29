@@ -29,5 +29,10 @@ export function buildSite(out,product=false) {
   save('stellar-sdk.min.js',read(join(sdkRoot,'dist/stellar-sdk.min.js')))
   save('stellar-sdk-license.txt',read(join(sdkRoot,'LICENSE'),'utf8')+'\n\nVarial SDK (Apache-2.0)\n'+read(resolve(dirname(walletPath),'../NOTICE.md'),'utf8'))
   save('index.html',html)
+  if (!product) {
+    for (const file of ['demo.html','demo.css','a2afair-mark.svg','demo-poster.jpg','a2afair-stellar-demo.mp4']) {
+      save(file,read(join(local,file)))
+    }
+  }
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) buildSite(join(local,'dist'))
