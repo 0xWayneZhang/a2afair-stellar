@@ -1,0 +1,12 @@
+node_modules/
+.env*
+.local/
+.DS_Store
+*.key
+
+*.tmp
+release-*.json
+refund-*.json
+
+dist/
+a2afair-*.json
